@@ -37,11 +37,11 @@ footer{padding:0 14px 16px;color:#666;font-size:12px}
 .cm{margin-top:10px;border:1px solid #ddd;border-radius:8px;padding:8px 10px;background:#faf8f3}.cm h3{margin:0 0 6px}
 .cm form{display:flex;flex-wrap:wrap;gap:6px}.cm input,.cm select,.cm textarea,.cm button{font:inherit;font-size:16px;padding:6px 8px;border:1px solid #bbb;border-radius:6px;background:#fff}
 .cm input[name=initials]{width:80px}.cm textarea{flex:1 0 100%;min-width:0;line-height:1.4;resize:vertical}.cm .n{color:#666;font-size:12px;align-self:center;margin-right:auto}.cm button{background:#1f5f8b;color:#fff;border-color:#1f5f8b;cursor:pointer}.cm button:disabled{opacity:.5}
-.cm ul{list-style:none;padding:0;margin:6px 0 0;max-height:220px;overflow:auto}.cm li{border-top:1px solid #e8e4da;padding:4px 0;overflow-wrap:anywhere}.cm li small{color:#666}.cm .st{margin:4px 0 0;color:#666;font-size:12px}
+.cm .own{margin:2px 0 0;display:flex;gap:14px}.cm button.lnk{background:none;border:0;color:#1f5f8b;padding:4px 0;font-size:13px;text-decoration:underline}.cm .ed{display:flex;flex-wrap:wrap;gap:14px}.cm .ed textarea{flex:1 0 100%;line-height:1.4}.cm ul{list-style:none;padding:0;margin:6px 0 0;max-height:320px;overflow:auto}.cm li{border-top:1px solid #e8e4da;padding:4px 0;overflow-wrap:anywhere}.cm li small{color:#666}.cm .st{margin:4px 0 0;color:#666;font-size:12px}
 @media print{.cm{display:none}}
 .info a,#box a{color:#1f5f8b;text-underline-offset:2px}
 </style></head><body>
-<header><h1>Scotland 2027: whisky tour and two cities</h1><p class="dates">27 June – 8 July 2027</p><p>Edinburgh, Speyside, Oban, Mull, Glasgow · Version 1.5 · 13 December 2026</p>
+<header><h1>Scotland 2027: whisky tour and two cities</h1><p class="dates">27 June – 8 July 2027</p><p>Edinburgh, Speyside, Oban, Mull, Glasgow · Version 1.6 · 13 December 2026</p>
 <p class="hint">Point at a day or a map number to see the plan (on a phone, tap). Underlined names open that place’s website in a new tab.</p>
 </header>
 <div class="tabs"><button class="tab on" data-t="plan">Itinerary</button><button class="tab" data-t="budget">Budget</button></div>
@@ -111,11 +111,32 @@ function size(n){[].forEach.call(document.querySelectorAll('.bp,.sz'),function(e
 [].forEach.call(document.querySelectorAll('.sz'),function(e){e.addEventListener('click',function(){size(e.dataset.n)})});
 size(10);tab(location.hash=='#budget'?'budget':'plan');</script><script>(function(){var U="https://script.google.com/macros/s/AKfycbx1cv7Ss4dl6hTlWTbw9OPjB5PE9_yAqoefo1oBswdLiFchgvxUq7AESvf9PBK7Uxxcew/exec",boxes=[].slice.call(document.querySelectorAll('.cm'));
 function el(t,x){var e=document.createElement(t);e.textContent=x;return e}
-function draw(all){boxes.forEach(function(b){var ul=b.querySelector('ul'),mine=all.filter(function(c){return c.page==b.dataset.page}).reverse();ul.textContent='';
- mine.forEach(function(c){var li=document.createElement('li');li.appendChild(el('b',c.initials));
-  li.appendChild(el('small',' · '+(c.about?c.about+' · ':'')+new Date(c.when).toLocaleDateString(undefined,{day:'numeric',month:'short'})));
-  li.appendChild(el('div',c.text));ul.appendChild(li)});
- b.querySelector('.st').textContent=mine.length?'':'No comments yet.'})}
+function mine(){try{return JSON.parse(localStorage.getItem('mycomments')||'{}')}catch(e){return {}}}
+function keep(id,key){var m=mine();if(key)m[id]=key;else delete m[id];try{localStorage.setItem('mycomments',JSON.stringify(m))}catch(e){}}
+function code(){var a=new Uint8Array(16);crypto.getRandomValues(a);return 'k'+[].map.call(a,function(x){return(x+256).toString(16).slice(1)}).join('')}
+function btn(t,f){var e=el('button',t);e.type='button';e.className='lnk';e.addEventListener('click',f);return e}
+var last=[];
+function draw(all){last=all;var keys=mine();boxes.forEach(function(b){if(b.querySelector('.ed'))return;
+ var ul=b.querySelector('ul'),list=all.filter(function(c){return c.page==b.dataset.page}).reverse();ul.textContent='';
+ list.forEach(function(c){var li=document.createElement('li');li.appendChild(el('b',c.initials));
+  li.appendChild(el('small',' · '+(c.about?c.about+' · ':'')+new Date(c.when).toLocaleDateString(undefined,{day:'numeric',month:'short'})+(c.edited?' · edited':'')));
+  var t=el('div',c.text);li.appendChild(t);
+  if(keys[c.id]){var bar=document.createElement('p');bar.className='own';
+   var del=btn('Delete',function(){if(del.textContent=='Delete'){del.textContent='Tap again to delete';setTimeout(function(){del.textContent='Delete'},4000);return}
+    change(b,{action:'delete',id:c.id,key:keys[c.id]},function(){keep(c.id)})});
+   bar.appendChild(btn('Edit',function(){if(b.querySelector('.ed'))return;var ed=document.createElement('div');ed.className='ed';
+    var a=document.createElement('textarea');a.maxLength=300;a.rows=3;a.value=c.text;a.setAttribute('aria-label','Edit your comment');
+    a.addEventListener('keydown',function(e){if(e.key=='Enter')e.preventDefault()});ed.appendChild(a);
+    ed.appendChild(btn('Save',function(){var v=a.value.trim();if(!v){say(b,'A comment cannot be empty. Use Delete to remove it.');return}
+     change(b,{action:'edit',id:c.id,key:keys[c.id],text:v},function(){ed.remove()})}));
+    ed.appendChild(btn('Cancel',function(){ed.remove();draw(last)}));
+    t.hidden=bar.hidden=true;li.appendChild(ed);a.focus()}));
+   bar.appendChild(del);li.appendChild(bar)}
+  ul.appendChild(li)});
+ b.querySelector('.st').textContent=list.length?'':'No comments yet.'})}
+function change(b,d,done){say(b,'Saving…');
+ ask({method:'POST',body:JSON.stringify(d)}).then(function(all){if(!Array.isArray(all))throw 0;done();draw(all)})
+ .catch(function(){say(b,'That did not save. Reload the page and try again.')})}
 function say(b,m){b.querySelector('.st').textContent=m}
 function ask(opt){return fetch(U,opt).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function load(){return ask().then(draw).catch(function(){boxes.forEach(function(b){say(b,'Comments could not be loaded. Reload the page to try again.')})})}
@@ -125,10 +146,10 @@ boxes.forEach(function(b){var f=b.querySelector('form'),btn=f.querySelector('but
  function fit(){box.style.height='auto';box.style.height=box.scrollHeight+2+'px';n.textContent=box.value.length+' / 300'}
  box.addEventListener('input',fit);box.addEventListener('keydown',function(e){if(e.key=='Enter')e.preventDefault()});
  f.addEventListener('submit',function(e){e.preventDefault();
-  var d={page:b.dataset.page,initials:f.initials.value.trim(),about:f.about?f.about.value:'',text:f.text.value.trim()};
+  var d={id:code(),key:code(),page:b.dataset.page,initials:f.initials.value.trim(),about:f.about?f.about.value:'',text:f.text.value.trim()};
   if(!d.initials||!d.text){say(b,'Add your initials and a comment.');return}
   btn.disabled=true;say(b,'Posting…');
-  ask({method:'POST',body:JSON.stringify(d)}).then(function(all){draw(all);f.text.value='';fit();try{localStorage.setItem('initials',d.initials)}catch(e){}})
+  ask({method:'POST',body:JSON.stringify(d)}).then(function(all){keep(d.id,d.key);draw(all);f.text.value='';fit();try{localStorage.setItem('initials',d.initials)}catch(e){}})
   .catch(function(){say(b,'That did not post. Your text is still here; try again.')}).then(function(){btn.disabled=false})})});
 load();setInterval(function(){if(!document.hidden)load()},60000)})();</script>
 </body></html>
